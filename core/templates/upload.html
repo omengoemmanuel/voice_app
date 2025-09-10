@@ -1,0 +1,57 @@
+<h2>Record Your Voice</h2>
+
+<button id="startBtn">🎙️ Start Recording</button>
+<button id="stopBtn" disabled>⏹️ Stop Recording</button>
+
+<audio id="playback" controls></audio>
+
+<form id="uploadForm" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="file" name="audio" id="audioFile" hidden>
+    <button type="submit" id="submitBtn" disabled>Upload & Anonymize</button>
+</form>
+
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const playback = document.getElementById("playback");
+    const audioFileInput = document.getElementById("audioFile");
+    const submitBtn = document.getElementById("submitBtn");
+
+    startBtn.onclick = async () => {
+        let stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = event => {
+            audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, {type: "audio/wav"});
+            const audioUrl = URL.createObjectURL(audioBlob);
+            playback.src = audioUrl;
+
+            // Convert blob to file and attach to hidden input
+            const file = new File([audioBlob], "recording.wav", {type: "audio/wav"});
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            audioFileInput.files = dataTransfer.files;
+
+            submitBtn.disabled = false;
+        };
+
+        mediaRecorder.start();
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+    };
+
+    stopBtn.onclick = () => {
+        mediaRecorder.stop();
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+    };
+</script>
